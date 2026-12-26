@@ -1,0 +1,46 @@
+{
+  "custom_summary": "Summary of your latest Epsilon Bank Pipeline Run.",
+  "evaluation": {
+    "source": {
+      "name": "run_completed",
+      "display": "run_completed",
+      "aggregation": "AGGREGATION_UNSPECIFIED"
+    },
+    "comparison_operator": "EQUAL",
+    "threshold": {
+      "value": {
+        "double_value": 1.0
+      }
+    },
+    "notification": {
+      "retrigger_seconds": 1
+    }
+  },
+  "query_lines": [
+    "WITH latest_run AS (",
+    "  SELECT run_id",
+    "  FROM banking.metadata.pipeline_runs",
+    "  ORDER BY end_time DESC NULLS LAST, start_time DESC",
+    "  LIMIT 1",
+    ")",
+    "SELECT",
+    "  p.run_id,",
+    "  UPPER(p.layer) AS layer,",
+    "  COALESCE(t.table_name, CAST(p.table_id AS STRING)) AS table_name,",
+    "  p.status,",
+    "  COALESCE(p.number_of_records, 0) AS records_written,",
+    "  p.start_time,",
+    "  p.end_time,",
+    "  COALESCE(p.error_message, '') AS error_message,",
+    "  1 AS run_completed",
+    "FROM banking.metadata.pipeline_runs p",
+    "JOIN latest_run lr",
+    "  ON p.run_id = lr.run_id",
+    "LEFT JOIN banking.metadata.tables t",
+    "  ON p.table_id = t.table_id",
+    "ORDER BY layer, table_name;"
+  ],
+  "custom_description_lines": [
+    "@QUERY_RESULT_TABLE "
+  ]
+}
